@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Magic Cones · AI Content Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --forest: #173404;
+    --canopy: #3B6D11;
+    --meadow: #639922;
+    --sprout: #97C459;
+    --mist: #C0DD97;
+    --dew: #EAF3DE;
+    --amber: #EF9F27;
+    --cream: #FAF8F2;
+    --ink: #1A1A18;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* Organic blob background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, #C0DD9740 0%, transparent 70%);
+    border-radius: 60% 40% 55% 45% / 50% 60% 40% 50%;
+    pointer-events: none; z-index: 0;
+    animation: blobFloat 8s ease-in-out infinite alternate;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -150px; left: -150px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, #3B6D1120 0%, transparent 70%);
+    border-radius: 40% 60% 45% 55% / 60% 40% 60% 40%;
+    pointer-events: none; z-index: 0;
+    animation: blobFloat 10s ease-in-out infinite alternate-reverse;
+  }
+  @keyframes blobFloat {
+    from { transform: translate(0,0) rotate(0deg); }
+    to   { transform: translate(20px, 20px) rotate(8deg); }
+  }
+
+  .wrap {
+    position: relative; z-index: 1;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* Header */
+  header { text-align: center; margin-bottom: 48px; }
+  .header-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--forest); color: var(--sprout);
+    font-size: 11px; font-weight: 500; letter-spacing: 1.5px;
+    text-transform: uppercase; padding: 6px 16px;
+    border-radius: 20px; margin-bottom: 20px;
+  }
+  .header-tag span { width: 6px; height: 6px; background: var(--sprout); border-radius: 50%; display: inline-block; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 5vw, 46px);
+    font-weight: 400;
+    color: var(--forest);
+    line-height: 1.1;
+    margin-bottom: 12px;
+  }
+  header h1 em { font-style: italic; color: var(--canopy); }
+  header p { font-size: 15px; color: var(--canopy); font-weight: 300; line-height: 1.6; }
+  .handle-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 10px; font-size: 13px; color: var(--meadow);
+    text-decoration: none; font-weight: 500;
+    border-bottom: 1px solid var(--mist);
+    padding-bottom: 1px;
+    transition: color 0.2s;
+  }
+  .handle-link:hover { color: var(--canopy); }
+
+  /* Card */
+  .card {
+    background: #fff;
+    border: 1px solid #E4EDD8;
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 24px #3B6D1108;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 500; letter-spacing: 1.2px;
+    text-transform: uppercase; color: var(--meadow);
+    margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+  }
+  .card-title::after { content: ''; flex: 1; height: 1px; background: var(--dew); }
+
+  /* Controls grid */
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .ctrl { display: flex; flex-direction: column; gap: 7px; }
+  .ctrl.full { grid-column: 1 / -1; }
+  .ctrl label { font-size: 12px; font-weight: 500; color: var(--forest); letter-spacing: 0.3px; }
+
+  select, input[type="text"] {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #D8E8C4;
+    border-radius: 10px;
+    font-size: 13px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--ink);
+    background: var(--cream);
+    appearance: none;
+    -webkit-appearance: none;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%233B6D11' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; cursor: pointer; }
+  select:focus, input:focus { border-color: var(--canopy); box-shadow: 0 0 0 3px #3B6D1115; }
+
+  /* Generate button */
+  .gen-btn {
+    width: 100%;
+    padding: 15px 24px;
+    background: var(--forest);
+    color: var(--dew);
+    border: none;
+    border-radius: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: background 0.2s, transform 0.15s;
+    margin-top: 24px;
+    letter-spacing: 0.2px;
+  }
+  .gen-btn:hover { background: var(--canopy); }
+  .gen-btn:active { transform: scale(0.99); }
+  .gen-btn:disabled { background: #C4CEBC; cursor: not-allowed; transform: none; }
+  .gen-btn svg { width: 18px; height: 18px; transition: transform 0.3s; }
+  .gen-btn:not(:disabled):hover svg { transform: rotate(15deg); }
+
+  /* Loading */
+  .loading {
+    text-align: center;
+    padding: 40px 0;
+    animation: fadeIn 0.3s ease;
+  }
+  .loading-ring {
+    width: 40px; height: 40px;
+    border: 2.5px solid var(--dew);
+    border-top-color: var(--canopy);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 14px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading p { font-size: 13px; color: var(--canopy); font-style: italic; }
+
+  /* Result tabs */
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 7px 16px;
+    border-radius: 20px;
+    border: 1px solid #D8E8C4;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 500;
+    color: var(--canopy);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn.active { background: var(--forest); color: var(--sprout); border-color: var(--forest); }
+  .tab-btn:not(.active):hover { background: var(--dew); }
+
+  /* Result card */
+  .result-card {
+    background: var(--dew);
+    border: 1px solid #C0DD97;
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    animation: fadeIn 0.35s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .result-platform {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 10px; font-weight: 500; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--canopy);
+    background: #fff; border: 1px solid var(--mist);
+    padding: 4px 10px; border-radius: 20px;
+    margin-bottom: 14px;
+  }
+
+  .caption-text {
+    font-size: 15px;
+    color: var(--forest);
+    line-height: 1.75;
+    white-space: pre-wrap;
+    font-family: 'DM Sans', sans-serif;
+    margin-bottom: 14px;
+  }
+
+  .hashtags {
+    font-size: 13px;
+    color: var(--meadow);
+    line-height: 1.8;
+    font-weight: 500;
+  }
+
+  .result-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 18px; padding-top: 14px;
+    border-top: 1px solid var(--mist);
+    flex-wrap: wrap; gap: 10px;
+  }
+  .meta-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    font-size: 11px; color: var(--canopy);
+    background: #fff; border: 1px solid var(--mist);
+    padding: 3px 10px; border-radius: 10px;
+  }
+
+  .copy-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 16px;
+    background: var(--forest); color: var(--dew);
+    border: none; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .copy-btn:hover { background: var(--canopy); }
+  .copy-btn:active { transform: scale(0.97); }
+  .copy-btn svg { width: 14px; height: 14px; }
+
+  /* Regenerate row */
+  .regen-row {
+    display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;
+  }
+  .regen-btn {
+    flex: 1;
+    padding: 11px;
+    border: 1px solid #D8E8C4;
+    border-radius: 12px;
+    background: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px; color: var(--canopy);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .regen-btn:hover { background: var(--dew); border-color: var(--mist); }
+
+  /* Error */
+  .error-msg {
+    background: #FEF2F2; border: 1px solid #FCA5A5;
+    border-radius: 12px; padding: 14px 18px;
+    font-size: 13px; color: #991B1B;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center; margin-top: 48px;
+    font-size: 12px; color: var(--mist);
+  }
+  footer a { color: var(--sprout); text-decoration: none; }
+
+  @media (max-width: 540px) {
+    .controls { grid-template-columns: 1fr; }
+    .ctrl.full { grid-column: 1; }
+    .card { padding: 20px; }
+    .wrap { padding: 28px 16px 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="header-tag"><span></span> AI Content Studio</div>
+    <h1>Write content for<br><em>Magic Cones</em></h1>
+    <p>Generate on-brand Instagram, TikTok & Facebook captions in seconds.</p>
+    <a class="handle-link" href="https://www.instagram.com/magic_cones_plant_ice_cream/" target="_blank">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+      @magic_cones_plant_ice_cream
+    </a>
+  </header>
+
+  <!-- Controls -->
+  <div class="card">
+    <div class="card-title">Post settings</div>
+    <div class="controls">
+      <div class="ctrl">
+        <label>Platform</label>
+        <select id="platform">
+          <option value="Instagram">Instagram</option>
+          <option value="TikTok">TikTok</option>
+          <option value="Facebook">Facebook</option>
+          <option value="X / Twitter">X / Twitter</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label>Content type</label>
+        <select id="ctype">
+          <option value="flavor spotlight">Flavor spotlight</option>
+          <option value="new menu item launch">New menu item</option>
+          <option value="behind the scenes">Behind the scenes</option>
+          <option value="community / UGC repost">Community / UGC</option>
+          <option value="educational (ingredients & certifications)">Educational</option>
+          <option value="seasonal or holiday">Seasonal / holiday</option>
+          <option value="event or promotion">Event or promo</option>
+          <option value="customer review highlight">Review highlight</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label>Flavor or item</label>
+        <select id="flavor">
+          <option value="Soursop">Soursop</option>
+          <option value="Cherry Vanilla">Cherry Vanilla</option>
+          <option value="Chocolate">Chocolate</option>
+          <option value="Vanilla">Vanilla</option>
+          <option value="Banana">Banana</option>
+          <option value="Waffle Taco">Waffle Taco</option>
+          <option value="Coconut Bowl">Coconut Bowl</option>
+          <option value="Apple Pie Nachos">Apple Pie Nachos</option>
+          <option value="Fried Oreo Cone (chickpea battered)">Fried Oreo Cone</option>
+          <option value="Vegan Slushie">Vegan Slushie</option>
+          <option value="Vanilla, Chocolate or Banana Milkshake">Milkshakes</option>
+          <option value="the full Magic Cones menu">Full menu / general</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label>Tone</label>
+        <select id="tone">
+          <option value="warm, community-focused, and joyful">Warm & community</option>
+          <option value="playful, hype, and fun">Playful & hype</option>
+          <option value="educational and informative">Educational</option>
+          <option value="poetic and sensory">Poetic & sensory</option>
+          <option value="bold and punchy">Bold & punchy</option>
+          <option value="conversational and casual">Casual & conversational</option>
+        </select>
+      </div>
+      <div class="ctrl full">
+        <label>Campaign notes <span style="font-weight:300; color:#8BAE6A;">(optional — add any promo, event, or special details)</span></label>
+        <input type="text" id="notes" placeholder="e.g. Eid Mubarak promo, 2-for-1 this Saturday, new flavor dropping, back to school..." />
+      </div>
+    </div>
+
+    <button class="gen-btn" id="genBtn" onclick="generate()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/></svg>
+      Generate 3 caption options
+    </button>
+  </div>
+
+  <!-- Output -->
+  <div id="outputArea"></div>
+
+  <footer>
+    Built for <a href="https://www.instagram.com/magic_cones_plant_ice_cream/" target="_blank">Magic Cones</a> · 547 Central Ave, Newark NJ · Powered by Claude
+  </footer>
+
+</div>
+
+<script>
+let results = [];
+let activeTab = 0;
+let lastPlatform = '';
+
+async function generate() {
+  const platform = document.getElementById('platform').value;
+  const ctype = document.getElementById('ctype').value;
+  const flavor = document.getElementById('flavor').value;
+  const tone = document.getElementById('tone').value;
+  const notes = document.getElementById('notes').value;
+  lastPlatform = platform;
+
+  const btn = document.getElementById('genBtn');
+  btn.disabled = true;
+  btn.innerHTML = `<div style="width:18px;height:18px;border:2px solid #C0DD97;border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;"></div> Writing...`;
+
+  document.getElementById('outputArea').innerHTML = `
+    <div class="card loading">
+      <div class="loading-ring"></div>
+      <p>Crafting captions in Magic Cones' voice...</p>
+    </div>`;
+
+  const system = `You are the social media voice for Magic Cones Plant-Based Ice Cream Parlor at 547 Central Ave, Newark, NJ. Instagram: @magic_cones_plant_ice_cream.
+
+Brand facts:
+- 100% plant-based, organic, kosher, and halal certified
+- Sweetened with monkfruit, coconut milk base
+- Secret family recipes, passed down through generations
+- Tagline: "From the garden to the cone"
+- International flavors: vanilla, chocolate, cherry vanilla, soursop, banana
+- Signature creations: waffle tacos, coconut bowls, apple pie nachos, chickpea-battered fried Oreo cones, vegan slushies, milkshakes
+- Build-your-own cones with toppings: hempseeds, sprinkles, chocolate chips, cookies, cake, nuts, fruit
+- Also sells balloons and birthday cards
+- Part of the Blueberry Cafe / Zucchini Bar / Aqua Phit / Rhythm N' Food family
+- Newark community-rooted, inclusive, joyful
+
+Voice rules:
+- Warm, inclusive, never preachy
+- Celebrate Newark and the community
+- Sensory language — make people taste it through words
+- Never mention competitors
+- Always end with a community CTA (visit, tag a friend, drop a comment, DM us, etc.)
+- Keep it authentic — not corporate`;
+
+  const user = `Write 3 different ${platform} post options for Magic Cones.
+
+Details:
+- Content type: ${ctype}
+- Flavor / item: ${flavor}
+- Tone: ${tone}
+- Campaign notes: ${notes || 'none'}
+
+Return ONLY valid JSON, no markdown, no backticks, no preamble:
+{
+  "posts": [
+    { "label": "Option A", "caption": "...", "hashtags": ["#tag1","#tag2","#tag3","#tag4","#tag5","#tag6","#tag7","#tag8"] },
+    { "label": "Option B", "caption": "...", "hashtags": ["#tag1","#tag2","#tag3","#tag4","#tag5","#tag6","#tag7","#tag8"] },
+    { "label": "Option C", "caption": "...", "hashtags": ["#tag1","#tag2","#tag3","#tag4","#tag5","#tag6","#tag7","#tag8"] }
+  ]
+}`;
+
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1200,
+        system,
+        messages: [{ role: 'user', content: user }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(i => i.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    results = parsed.posts;
+    activeTab = 0;
+    renderResults();
+  } catch(e) {
+    document.getElementById('outputArea').innerHTML = `
+      <div class="card">
+        <div class="error-msg">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Generation failed — please try again.
+        </div>
+      </div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/></svg> Generate 3 caption options`;
+  }
+}
+
+function renderResults() {
+  const r = results[activeTab];
+  const tabsHtml = results.map((p, i) =>
+    `<button class="tab-btn ${i===activeTab?'active':''}" onclick="switchTab(${i})">${p.label}</button>`
+  ).join('');
+
+  document.getElementById('outputArea').innerHTML = `
+    <div class="card">
+      <div class="card-title">Generated captions</div>
+      <div class="tabs">${tabsHtml}</div>
+      <div class="result-card" id="resultCard">
+        <div class="result-platform">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none"/></svg>
+          ${lastPlatform} · @magic_cones_plant_ice_cream
+        </div>
+        <div class="caption-text" id="captionText">${r.caption}</div>
+        <div class="hashtags" id="hashtagText">${r.hashtags.join(' ')}</div>
+        <div class="result-meta">
+          <div class="meta-chips">
+            <span class="chip">${r.caption.length} chars</span>
+            <span class="chip">${r.hashtags.length} hashtags</span>
+          </div>
+          <button class="copy-btn" onclick="copyText()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy caption
+          </button>
+        </div>
+      </div>
+      <div class="regen-row">
+        <button class="regen-btn" onclick="generate()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Regenerate all
+        </button>
+        <button class="regen-btn" onclick="document.getElementById('outputArea').innerHTML=''">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          Clear
+        </button>
+      </div>
+    </div>`;
+}
+
+function switchTab(i) {
+  activeTab = i;
+  renderResults();
+}
+
+function copyText() {
+  const caption = document.getElementById('captionText').innerText;
+  const hashtags = document.getElementById('hashtagText').innerText;
+  navigator.clipboard.writeText(caption + '\n\n' + hashtags).catch(() => {});
+  const btn = document.querySelector('.copy-btn');
+  const original = btn.innerHTML;
+  btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+  btn.style.background = '#3B6D11';
+  setTimeout(() => { btn.innerHTML = original; btn.style.background = ''; }, 2000);
+}
+</script>
+</body>
+</html>
